@@ -4,6 +4,8 @@ services:
       context: ./backend
     env_file:
       - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://airis:airis_dev_only@db:5432/airis
     ports:
       - "8000:8000"
     depends_on:
