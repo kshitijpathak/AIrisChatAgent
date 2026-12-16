@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "status": "draft_not_clinically_approved",
+  "purpose": "Illustrative configuration format only. Not an executable clinical protocol.",
+  "stages": [
+    {
+      "id": "identity",
+      "label": "Patient identification",
+      "questions": [
+        {"id": "patient_name", "type": "text", "required": false, "prompt": "What name would you like us to use?"},
+        {"id": "date_of_birth", "type": "date", "required": false, "prompt": "What is your date of birth?"}
+      ]
+    },
+    {
+      "id": "reason_for_visit",
+      "label": "Reason for visit",
+      "questions": [
+        {"id": "reason_for_visit", "type": "free_text", "required": false, "prompt": "What would you like the optometrist to know about your eyes or vision?"}
+      ]
+    },
+    {
+      "id": "symptom_screening",
+      "label": "Symptom screening",
+      "questions": [],
+      "note": "Populate only from a clinician-approved questionnaire. Do not invent red-flag logic here."
+    },
+    {"id": "health_history", "label": "Relevant health history", "questions": []},
+    {"id": "additional_notes", "label": "Additional information", "questions": []}
+  ],
+  "triage": {
+    "enabled": false,
+    "protocol_version": "unapproved-placeholder",
+    "note": "No urgency classifications or escalation thresholds are configured."
+  }
+}
