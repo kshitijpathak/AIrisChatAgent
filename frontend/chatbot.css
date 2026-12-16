@@ -1,0 +1,28 @@
+#airis-chat-root {font-family:system-ui,sans-serif}
+.airis-launcher {
+  position:fixed;right:24px;bottom:24px;z-index:9998;border:0;border-radius:999px;
+  padding:14px 20px;background:#173f56;color:#fff;cursor:pointer;box-shadow:0 6px 24px #0003
+}
+.airis-panel {
+  position:fixed;right:24px;bottom:88px;z-index:9999;display:flex;flex-direction:column;
+  width:min(380px,calc(100vw - 32px));height:min(620px,calc(100vh - 120px));
+  background:#fff;color:#17212b;border:1px solid #d8e0e5;border-radius:16px;
+  overflow:hidden;box-shadow:0 12px 40px #0003
+}
+.airis-panel[hidden]{display:none}
+.airis-header{display:flex;justify-content:space-between;padding:16px;background:#173f56;color:#fff}
+.airis-close{background:transparent;border:0;color:#fff;font-size:24px;cursor:pointer}
+.airis-notice{padding:12px 14px;background:#fff8e8;font-size:12px;line-height:1.45}
+.airis-messages{flex:1;overflow-y:auto;padding:14px}
+.airis-message{max-width:88%;margin:8px 0;padding:10px 12px;border-radius:12px;line-height:1.45;overflow-wrap:anywhere}
+.airis-assistant{background:#edf3f6}
+.airis-user{margin-left:auto;background:#dceef7}
+.airis-form{display:flex;gap:8px;padding:12px;border-top:1px solid #e2e7ea}
+.airis-form input{min-width:0;flex:1;padding:10px;border:1px solid #aebbc3;border-radius:8px}
+.airis-form button{padding:10px 14px;border:0;border-radius:8px;background:#173f56;color:#fff;cursor:pointer}
+.airis-error{padding:0 12px 10px;color:#a12622;font-size:12px}
+.airis-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:480px){
+  .airis-panel{right:8px;bottom:76px;width:calc(100vw - 16px)}
+  .airis-launcher{right:16px;bottom:16px}
+}
