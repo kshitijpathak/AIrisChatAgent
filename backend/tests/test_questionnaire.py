@@ -21,7 +21,7 @@ def test_questionnaire_has_unique_ids_and_first_question_is_notice() -> None:
 def test_routine_path_skips_symptom_questions() -> None:
     answers = {
         "privacy_notice_acknowledged": {
-            "value": "I have read it and agree to continue",
+            "value": "I have read the privacy notice and wish to continue",
             "status": "provided",
         },
         "full_name": {"value": "Synthetic Patient", "status": "provided"},
@@ -40,7 +40,7 @@ def test_routine_path_skips_symptom_questions() -> None:
 def test_symptom_path_asks_symptom_description() -> None:
     answers = {
         "privacy_notice_acknowledged": {
-            "value": "I have read it and agree to continue",
+            "value": "I have read the privacy notice and wish to continue",
             "status": "provided",
         },
         "full_name": {"value": None, "status": "skipped"},
