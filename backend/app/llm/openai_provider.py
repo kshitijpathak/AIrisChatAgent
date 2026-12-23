@@ -24,7 +24,7 @@ class OpenAIProvider(LLMProvider):
             raise ValueError("OPENAI_API_KEY must be configured.")
         if not model.strip():
             raise ValueError("LLM_MODEL must be configured.")
-        self.client = AsyncOpenAI(api_key=api_key)
+        self.client = AsyncOpenAI(api_key=api_key, timeout=20.0, max_retries=1)
         self.model = model
 
     async def _structured_response(
