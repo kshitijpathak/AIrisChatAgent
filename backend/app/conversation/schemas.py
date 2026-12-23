@@ -1,27 +1,68 @@
+from datetime import date, datetime
 from typing import Any
 from uuid import UUID
-from pydantic import BaseModel, Field
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
 
 class MessageRequest(BaseModel):
-    message: str = Field(min_length=1, max_length=4000)
+    message: str | None = Field(default=None, max_length=4000)
+    skip: bool = False
 
-class ConversationState(BaseModel):
-    stage: str = "identity"
-    status: str = "in_progress"
-    asked_question_ids: list[str] = Field(default_factory=list)
-    answers: dict[str, Any] = Field(default_factory=dict)
-    notes: list[str] = Field(default_factory=list)
+    @model_validator(mode="after")
+    def require_message_or_skip(self) -> "MessageRequest":
+        if not self.skip and not (self.message or "").strip():
+            raise ValueError("A non-empty message is required unless skip is true.")
+        return self
 
-class CreateSessionResponse(BaseModel):
-    session_id: UUID
-    state: ConversationState
+
+class QuestionPayload(BaseModel):
+    id: str
+    section: str
+    type: str
+    prompt: str
+    required: bool
+    allow_skip: bool
+    options: list[str] = Field(default_factory=list)
+
+
+class MessageItem(BaseModel):
+    role: str
+    content: str
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class CreateIntakeResponse(BaseModel):
+    intake_id: UUID
+    status: str
+    assistant_message: str
+    current_question: QuestionPayload | None
+
 
 class MessageResponse(BaseModel):
-    session_id: UUID
+    intake_id: UUID
+    status: str
     assistant_message: str
-    state: ConversationState
-    requires_human_review: bool = True
+    current_question: QuestionPayload | None
+    structured_data: dict[str, Any]
+    completed: bool
 
-class SessionResponse(BaseModel):
-    session_id: UUID
-    state: ConversationState
+
+class IntakeResponse(BaseModel):
+    id: UUID
+    full_name: str | None
+    date_of_birth: date | None
+    mobile_number: str | None
+    email: str | None
+    status: str
+    stage: str
+    current_question_id: str | None
+    structured_data: dict[str, Any]
+    created_at: datetime
+    updated_at: datetime
+    completed_at: datetime | None
+    messages: list[MessageItem] = Field(default_factory=list)
+
+    model_config = ConfigDict(from_attributes=True)
