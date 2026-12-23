@@ -225,8 +225,20 @@ async def post_intake_message(
                 from app.llm.factory import get_llm_provider
 
                 provider = get_llm_provider()
+                summary_record = {
+                    key: value
+                    for key, value in (intake.structured_data or {}).items()
+                    if key
+                    not in {
+                        "privacy_notice_acknowledged",
+                        "full_name",
+                        "date_of_birth",
+                        "mobile_number",
+                        "email",
+                    }
+                }
                 draft = await provider.summarise(
-                    structured_record=intake.structured_data or {}
+                    structured_record=summary_record
                 )
                 intake.clinical_summary = {
                     "status": "draft",
