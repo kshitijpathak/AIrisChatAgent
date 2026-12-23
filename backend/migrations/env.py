@@ -22,8 +22,26 @@ config.set_main_option(
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Register all SQLAlchemy models
+# Register active MVP models. Legacy scaffold tables remain in the database for
+# preservation, but are deliberately excluded from future autogenerate drops.
 target_metadata = Base.metadata
+LEGACY_TABLES = {
+    "patients",
+    "sessions",
+    "screening_answers",
+    "symptoms",
+    "medical_history",
+    "triage_results",
+    "clinical_summaries",
+    "consent_records",
+    "audit_logs",
+}
+
+
+def include_object(object_, name, type_, reflected, compare_to):
+    if type_ == "table" and reflected and name in LEGACY_TABLES:
+        return False
+    return True
 
 
 def run_migrations_offline() -> None:
@@ -35,6 +53,7 @@ def run_migrations_offline() -> None:
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
         compare_type=True,
+        include_object=include_object,
     )
 
     with context.begin_transaction():
@@ -46,6 +65,7 @@ def do_run_migrations(connection: Connection) -> None:
         connection=connection,
         target_metadata=target_metadata,
         compare_type=True,
+        include_object=include_object,
     )
 
     with context.begin_transaction():
