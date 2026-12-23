@@ -1,6 +1,3 @@
-from app.llm.intake_extraction import extract_future_answers
-
-
 class FakeProvider:
     async def extract_fields(self, *, conversation_context, expected_schema):
         return {
