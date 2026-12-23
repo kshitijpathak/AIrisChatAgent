@@ -2,15 +2,7 @@ from datetime import date, datetime, timezone
 from typing import Any
 from uuid import uuid4
 
-from sqlalchemy import (
-    Boolean,
-    Date,
-    DateTime,
-    ForeignKey,
-    JSON,
-    String,
-    Text,
-)
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, JSON, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.base import Base
@@ -52,7 +44,7 @@ class Intake(Base):
 
 
 class Message(Base):
-    """A message belonging to one intake."""
+    """A message belonging to one patient intake."""
 
     __tablename__ = "messages"
 
@@ -61,7 +53,7 @@ class Message(Base):
         primary_key=True,
         default=lambda: str(uuid4()),
     )
-    session_id: Mapped[str] = mapped_column(
+    intake_id: Mapped[str] = mapped_column(
         ForeignKey("intakes.id", ondelete="CASCADE"),
         index=True,
     )
