@@ -46,9 +46,9 @@ async def dashboard_page() -> HTMLResponse:
 
 @router.get("/intakes", dependencies=[Depends(require_admin)])
 async def list_intakes(
-    limit: int = Query(default=100, ge=1, le=250),
-    offset: int = Query(default=0, ge=0),
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    limit: Annotated[int, Query(ge=1, le=250)] = 100,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> dict[str, object]:
     count_result = await db.execute(select(func.count()).select_from(Intake))
     result = await db.execute(
@@ -78,7 +78,7 @@ async def list_intakes(
 @router.get("/intakes/{intake_id}", dependencies=[Depends(require_admin)])
 async def intake_detail(
     intake_id: UUID,
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, object]:
     intake = await get_intake(db, str(intake_id))
     if intake is None:
