@@ -41,6 +41,8 @@ def upgrade() -> None:
         sa.Column("completed_at", sa.DateTime(timezone=True), nullable=True),
         sa.PrimaryKeyConstraint("id"),
     )
+    op.create_index("ix_intakes_status", "intakes", ["status"], unique=False)
+    op.create_index("ix_intakes_created_at", "intakes", ["created_at"], unique=False)
 
     # Preserve any sessions/messages created by the earlier scaffold.
     op.execute(
@@ -96,4 +98,6 @@ def downgrade() -> None:
         ["id"],
         ondelete="CASCADE",
     )
+    op.drop_index("ix_intakes_created_at", table_name="intakes")
+    op.drop_index("ix_intakes_status", table_name="intakes")
     op.drop_table("intakes")
