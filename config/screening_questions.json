@@ -1,35 +1,185 @@
 {
-  "schema_version": "1.0",
-  "status": "draft_not_clinically_approved",
-  "purpose": "Illustrative configuration format only. Not an executable clinical protocol.",
-  "stages": [
+  "schema_version": "1.1",
+  "status": "draft_requires_clinical_approval",
+  "purpose": "MVP patient intake questionnaire. Collects patient-reported information only; it does not diagnose or determine urgency.",
+  "welcome_message": "Hello, I'm AIris, the practice's patient intake assistant. I'll ask a few questions so the optometrist can understand your visit. Please answer one question at a time. You can skip a question if you prefer.",
+  "completion_message": "Thank you. Your intake is complete and your responses have been saved for the practice team. This assistant does not provide a diagnosis.",
+  "questions": [
     {
-      "id": "identity",
-      "label": "Patient identification",
-      "questions": [
-        {"id": "patient_name", "type": "text", "required": false, "prompt": "What name would you like us to use?"},
-        {"id": "date_of_birth", "type": "date", "required": false, "prompt": "What is your date of birth?"}
-      ]
+      "id": "full_name",
+      "section": "Patient details",
+      "type": "text",
+      "prompt": "What is your full name?",
+      "required": false,
+      "allow_skip": true
+    },
+    {
+      "id": "date_of_birth",
+      "section": "Patient details",
+      "type": "date",
+      "prompt": "What is your date of birth?",
+      "required": false,
+      "allow_skip": true
+    },
+    {
+      "id": "mobile_number",
+      "section": "Patient details",
+      "type": "tel",
+      "prompt": "What is the best mobile number to contact you on?",
+      "required": false,
+      "allow_skip": true
+    },
+    {
+      "id": "email",
+      "section": "Patient details",
+      "type": "email",
+      "prompt": "What is your email address?",
+      "required": false,
+      "allow_skip": true
     },
     {
       "id": "reason_for_visit",
-      "label": "Reason for visit",
-      "questions": [
-        {"id": "reason_for_visit", "type": "free_text", "required": false, "prompt": "What would you like the optometrist to know about your eyes or vision?"}
+      "section": "Reason for visit",
+      "type": "choice",
+      "prompt": "What is the main reason for your visit today?",
+      "required": true,
+      "allow_skip": false,
+      "options": [
+        "Routine eye examination",
+        "I have an eye or vision concern",
+        "Something else"
       ]
     },
     {
-      "id": "symptom_screening",
-      "label": "Symptom screening",
-      "questions": [],
-      "note": "Populate only from a clinician-approved questionnaire. Do not invent red-flag logic here."
+      "id": "symptoms_description",
+      "section": "Eye or vision concerns",
+      "type": "textarea",
+      "prompt": "Please describe the eye or vision concern you would like the optometrist to know about.",
+      "required": false,
+      "allow_skip": true,
+      "when": {
+        "field": "reason_for_visit",
+        "equals": "I have an eye or vision concern"
+      }
     },
-    {"id": "health_history", "label": "Relevant health history", "questions": []},
-    {"id": "additional_notes", "label": "Additional information", "questions": []}
+    {
+      "id": "affected_eye",
+      "section": "Eye or vision concerns",
+      "type": "choice",
+      "prompt": "Which eye is affected?",
+      "required": false,
+      "allow_skip": true,
+      "options": ["Left eye", "Right eye", "Both eyes", "Not sure"],
+      "when": {
+        "field": "reason_for_visit",
+        "equals": "I have an eye or vision concern"
+      }
+    },
+    {
+      "id": "symptom_onset",
+      "section": "Eye or vision concerns",
+      "type": "text",
+      "prompt": "When did you first notice this concern?",
+      "required": false,
+      "allow_skip": true,
+      "when": {
+        "field": "reason_for_visit",
+        "equals": "I have an eye or vision concern"
+      }
+    },
+    {
+      "id": "symptom_pattern",
+      "section": "Eye or vision concerns",
+      "type": "choice",
+      "prompt": "How would you describe how often this concern occurs?",
+      "required": false,
+      "allow_skip": true,
+      "options": ["Constantly", "Comes and goes", "Only in certain situations", "Not sure"],
+      "when": {
+        "field": "reason_for_visit",
+        "equals": "I have an eye or vision concern"
+      }
+    },
+    {
+      "id": "other_reason",
+      "section": "Reason for visit",
+      "type": "textarea",
+      "prompt": "Please tell us briefly what you would like help with.",
+      "required": false,
+      "allow_skip": true,
+      "when": {
+        "field": "reason_for_visit",
+        "equals": "Something else"
+      }
+    },
+    {
+      "id": "last_eye_exam",
+      "section": "Eye history",
+      "type": "text",
+      "prompt": "When was your last eye examination, approximately?",
+      "required": false,
+      "allow_skip": true
+    },
+    {
+      "id": "vision_correction",
+      "section": "Eye history",
+      "type": "choice",
+      "prompt": "Do you currently use glasses or contact lenses?",
+      "required": false,
+      "allow_skip": true,
+      "options": ["Glasses", "Contact lenses", "Both", "Neither", "Not sure"]
+    },
+    {
+      "id": "eye_conditions",
+      "section": "Eye history",
+      "type": "textarea",
+      "prompt": "Have you previously been told you have an eye condition, or had an eye injury or eye surgery? Please provide details, or say none.",
+      "required": false,
+      "allow_skip": true
+    },
+    {
+      "id": "medical_conditions",
+      "section": "General health",
+      "type": "textarea",
+      "prompt": "Do you have any ongoing medical conditions that you would like the optometrist to know about?",
+      "required": false,
+      "allow_skip": true
+    },
+    {
+      "id": "medications",
+      "section": "General health",
+      "type": "textarea",
+      "prompt": "Do you currently take any medicines? Please list them if you know their names.",
+      "required": false,
+      "allow_skip": true
+    },
+    {
+      "id": "allergies",
+      "section": "General health",
+      "type": "textarea",
+      "prompt": "Do you have any allergies that the practice should be aware of?",
+      "required": false,
+      "allow_skip": true
+    },
+    {
+      "id": "family_eye_history",
+      "section": "General health",
+      "type": "textarea",
+      "prompt": "Is there any family history of eye conditions that you know of?",
+      "required": false,
+      "allow_skip": true
+    },
+    {
+      "id": "additional_notes",
+      "section": "Additional information",
+      "type": "textarea",
+      "prompt": "Is there anything else you would like the optometrist to know before your appointment?",
+      "required": false,
+      "allow_skip": true
+    }
   ],
   "triage": {
     "enabled": false,
-    "protocol_version": "unapproved-placeholder",
-    "note": "No urgency classifications or escalation thresholds are configured."
+    "note": "No urgency classification, red-flag detection or escalation rules are active. These require approval by the practice's qualified clinical owner."
   }
 }
