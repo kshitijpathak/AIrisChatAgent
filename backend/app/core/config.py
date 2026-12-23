@@ -16,8 +16,9 @@ class Settings(BaseSettings):
     )
     cors_origins: str = "http://localhost:3000"
     llm_provider: str = "none"
-    llm_api_key: str = ""
     llm_model: str = ""
+    openai_api_key: str = ""
+    llm_data_sharing_approved: bool = False
     admin_dashboard_token: str = ""
     smtp_host: str = ""
     smtp_port: int = 587
@@ -26,6 +27,7 @@ class Settings(BaseSettings):
     smtp_from: str = ""
     intake_notification_email: str = ""
     smtp_use_ssl: bool = False
+    email_include_patient_data: bool = False
     log_level: str = "INFO"
 
     model_config = SettingsConfigDict(
