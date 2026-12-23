@@ -11,6 +11,7 @@ async def create_intake(
     *,
     first_question_id: str,
     questionnaire_version: str,
+    privacy_notice_version: str,
     stage: str,
     initial_message: str,
 ) -> Intake:
@@ -18,6 +19,7 @@ async def create_intake(
         id=str(uuid4()),
         current_question_id=first_question_id,
         questionnaire_version=questionnaire_version,
+        privacy_notice_version=privacy_notice_version,
         stage=stage,
         structured_data={},
     )
