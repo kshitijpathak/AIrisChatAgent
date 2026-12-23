@@ -10,6 +10,7 @@ from app.conversation.questionnaire import (
     load_questionnaire,
     next_question,
     public_question,
+    question_applies,
     section_stage,
     validate_answer,
 )
@@ -91,6 +92,21 @@ async def post_intake_message(
         "status": answer_status,
         "source": "patient_response",
     }
+    # Record conditionally hidden questions explicitly as not applicable once their
+    # controlling answer is known. This keeps missing, skipped and inapplicable distinct.
+    for candidate in load_questionnaire()["questions"]:
+        condition = candidate.get("when")
+        if (
+            condition
+            and candidate["id"] not in structured_data
+            and condition["field"] in structured_data
+            and not question_applies(candidate, structured_data)
+        ):
+            structured_data[candidate["id"]] = {
+                "value": None,
+                "status": "not_applicable",
+                "source": "questionnaire_logic",
+            }
     intake.structured_data = structured_data
 
     if question["id"] == "privacy_notice_acknowledged":
