@@ -137,16 +137,26 @@ The current question tree is a development draft, not a clinician-approved scree
 
 ## Testing
 
-Run with Docker/PostgreSQL available and the database migrated:
+Start PostgreSQL and the API (the API container runs migrations automatically):
 
 ```powershell
 docker compose up -d --build
 docker compose exec api alembic current
-docker compose exec api pytest
-docker compose exec api ruff check app tests
 ```
 
-GitHub Actions also runs migrations, linting, questionnaire tests, and intake API tests against PostgreSQL on pushes to `main` and `feature/database-persistence`, and pull requests to `main`.
+Run the test suite from a local Python environment in a second PowerShell window:
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+alembic upgrade head
+ruff check app tests
+pytest
+```
+
+GitHub Actions runs the migrations, linting, questionnaire tests, extraction-evidence tests, and intake API tests against PostgreSQL on pushes to `main` and `feature/database-persistence`, and pull requests to `main`.
 
 Use synthetic data only during development. Never use real patient data in automated tests, screenshots, issue reports, or logs.
 
