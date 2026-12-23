@@ -49,7 +49,8 @@ def upgrade() -> None:
         sa.text(
             """
             INSERT INTO intakes (
-                id, status, stage, current_question_id, questionnaire_version,
+                id, full_name, date_of_birth, mobile_number, email,
+                status, stage, current_question_id, questionnaire_version,
                 structured_data, clinical_summary, notice_acknowledged,
                 email_status, created_at, updated_at, completed_at
             )
@@ -97,12 +98,14 @@ def downgrade() -> None:
         )
     )
     op.drop_constraint("fk_messages_intakes", "messages", type_="foreignkey")
+    op.drop_index("ix_messages_intake_id", table_name="messages")
     op.alter_column(
         "messages",
         "intake_id",
         new_column_name="session_id",
         existing_type=sa.String(length=36),
     )
+    op.create_index("ix_messages_session_id", "messages", ["session_id"], unique=False)
     op.create_foreign_key(
         "messages_session_id_fkey",
         "messages",
