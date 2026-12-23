@@ -32,6 +32,7 @@ def upgrade() -> None:
         sa.Column("stage", sa.String(length=50), nullable=False),
         sa.Column("current_question_id", sa.String(length=100), nullable=True),
         sa.Column("questionnaire_version", sa.String(length=20), nullable=False),
+        sa.Column("privacy_notice_version", sa.String(length=80), nullable=False),
         sa.Column("structured_data", sa.JSON(), nullable=False),
         sa.Column("clinical_summary", sa.JSON(), nullable=True),
         sa.Column("notice_acknowledged", sa.Boolean(), nullable=False),
@@ -51,12 +52,12 @@ def upgrade() -> None:
             INSERT INTO intakes (
                 id, full_name, date_of_birth, mobile_number, email,
                 status, stage, current_question_id, questionnaire_version,
-                structured_data, clinical_summary, notice_acknowledged,
+                privacy_notice_version, structured_data, clinical_summary, notice_acknowledged,
                 email_status, created_at, updated_at, completed_at
             )
             SELECT
                 s.id, p.full_name, p.date_of_birth, p.mobile_number, p.email,
-                s.status, s.stage, NULL, '1.1',
+                s.status, s.stage, NULL, '1.1', 'draft-v1',
                 COALESCE(s.state, '{}'::json), NULL, FALSE,
                 'not_sent', s.created_at, s.updated_at, NULL
             FROM sessions AS s
