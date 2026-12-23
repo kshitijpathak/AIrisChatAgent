@@ -1,8 +1,16 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any
 from uuid import uuid4
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, JSON, String, Text
+from sqlalchemy import (
+    Boolean,
+    Date,
+    DateTime,
+    ForeignKey,
+    JSON,
+    String,
+    Text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 from app.database.base import Base
 
@@ -11,12 +19,44 @@ def utc_now() -> datetime:
 
 class Patient(Base):
     __tablename__ = "patients"
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
-    external_reference: Mapped[str | None] = mapped_column(String(120), nullable=True, index=True)
-    display_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
-    date_of_birth: Mapped[str | None] = mapped_column(String(10), nullable=True)
-    contact_details: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+    id: Mapped[str] = mapped_column(
+        String(36),
+        primary_key=True,
+        default=lambda: str(uuid4()),
+    )
+
+    external_reference: Mapped[str | None] = mapped_column(
+        String(120),
+        nullable=True,
+        index=True,
+    )
+
+    full_name: Mapped[str | None] = mapped_column(
+        String(200),
+        nullable=True,
+    )
+
+    date_of_birth: Mapped[date | None] = mapped_column(
+        Date,
+        nullable=True,
+    )
+
+    mobile_number: Mapped[str | None] = mapped_column(
+        String(32),
+        nullable=True,
+    )
+
+    email: Mapped[str | None] = mapped_column(
+        String(254),
+        nullable=True,
+        index=True,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+    )
 
 class IntakeSession(Base):
     __tablename__ = "sessions"
