@@ -6,8 +6,11 @@ from app.core.config import settings
 
 app = FastAPI(
     title=settings.app_name,
-    version="0.1.0",
-    description="Development scaffold for patient intake. Not for clinical use before approvals.",
+    version="0.2.0",
+    description=(
+        "AIris patient intake development service. "
+        "Not a diagnostic system and not approved for clinical use."
+    ),
     docs_url="/docs" if settings.debug else None,
     redoc_url="/redoc" if settings.debug else None,
 )
@@ -18,9 +21,10 @@ app.add_middleware(
     allow_origins=origins,
     allow_credentials=False,
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type", "Authorization", "X-Request-ID"],
+    allow_headers=["Content-Type", "Authorization", "X-Request-ID", "X-Admin-Token"],
 )
 app.include_router(api_router, prefix=settings.api_v1_prefix)
+
 
 @app.get("/health", tags=["health"])
 async def health() -> dict[str, str]:
