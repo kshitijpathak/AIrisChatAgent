@@ -19,8 +19,14 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_model: str = ""
     admin_dashboard_token: str = ""
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    intake_notification_email: str = ""
+    smtp_use_ssl: bool = False
     log_level: str = "INFO"
-    session_ttl_hours: int = 24
 
     model_config = SettingsConfigDict(
         env_file=PROJECT_ROOT / ".env",
