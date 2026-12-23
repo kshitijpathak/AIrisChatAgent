@@ -30,6 +30,7 @@ class Intake(Base):
     stage: Mapped[str] = mapped_column(String(50), default="patient_details")
     current_question_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
     questionnaire_version: Mapped[str] = mapped_column(String(20), default="1.1")
+    privacy_notice_version: Mapped[str] = mapped_column(String(80), default="draft-v1")
     structured_data: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     clinical_summary: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     notice_acknowledged: Mapped[bool] = mapped_column(Boolean, default=False)
