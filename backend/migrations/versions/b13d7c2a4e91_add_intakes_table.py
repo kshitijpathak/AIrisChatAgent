@@ -54,10 +54,12 @@ def upgrade() -> None:
                 email_status, created_at, updated_at, completed_at
             )
             SELECT
-                id, status, stage, NULL, '1.1',
-                COALESCE(state, '{}'::json), NULL, FALSE,
-                'not_sent', created_at, updated_at, NULL
-            FROM sessions
+                s.id, p.full_name, p.date_of_birth, p.mobile_number, p.email,
+                s.status, s.stage, NULL, '1.1',
+                COALESCE(s.state, '{}'::json), NULL, FALSE,
+                'not_sent', s.created_at, s.updated_at, NULL
+            FROM sessions AS s
+            LEFT JOIN patients AS p ON p.id = s.patient_id
             ON CONFLICT (id) DO NOTHING
             """
         )
@@ -83,6 +85,17 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    # Recreate legacy session parent rows so the message foreign key can be restored.
+    op.execute(
+        sa.text(
+            """
+            INSERT INTO sessions (id, patient_id, stage, status, state, created_at, updated_at)
+            SELECT id, NULL, stage, status, structured_data, created_at, updated_at
+            FROM intakes
+            ON CONFLICT (id) DO NOTHING
+            """
+        )
+    )
     op.drop_constraint("fk_messages_intakes", "messages", type_="foreignkey")
     op.alter_column(
         "messages",
