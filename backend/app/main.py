@@ -26,6 +26,19 @@ app.add_middleware(
 app.include_router(api_router, prefix=settings.api_v1_prefix)
 
 
+@app.middleware("http")
+async def add_security_headers(request, call_next):
+    """Prevent caching patient/staff data and add baseline browser protections."""
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-Frame-Options"] = "DENY"
+    if request.url.path.startswith(f"{settings.api_v1_prefix}/admin"):
+        response.headers["Cache-Control"] = "private, no-store, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+    return response
+
+
 @app.get("/health", tags=["health"])
 async def health() -> dict[str, str]:
     """Liveness endpoint; does not disclose infrastructure details."""
