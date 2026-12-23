@@ -14,8 +14,14 @@ from typing import Any
 from app.core.config import PROJECT_ROOT
 
 
-QUESTIONNAIRE_PATH = PROJECT_ROOT / "config" / "screening_questions.json"
-SKIP_STATUSES = {"skipped", "not_known", "declined"}
+QUESTIONNAIRE_CANDIDATES = (
+    PROJECT_ROOT / "config" / "screening_questions.json",
+    Path(__file__).resolve().parents[2] / "config" / "screening_questions.json",
+)
+QUESTIONNAIRE_PATH = next(
+    (candidate for candidate in QUESTIONNAIRE_CANDIDATES if candidate.is_file()),
+    QUESTIONNAIRE_CANDIDATES[0],
+)
 
 
 @lru_cache(maxsize=1)
@@ -39,15 +45,24 @@ def load_questionnaire() -> dict[str, Any]:
         if not isinstance(question_id, str) or question_id in identifiers:
             raise RuntimeError(f"Question IDs must be unique strings: {question_id!r}")
         identifiers.add(question_id)
+        if question["type"] not in {"text", "date", "tel", "email", "choice", "textarea"}:
+            raise RuntimeError(f"Unsupported question type for {question_id}.")
         if question["type"] == "choice" and not question.get("options"):
             raise RuntimeError(f"Choice question {question_id} has no options.")
 
+    positions = {question["id"]: index for index, question in enumerate(questions)}
     for question in questions:
         condition = question.get("when")
-        if condition and condition.get("field") not in identifiers:
-            raise RuntimeError(
-                f"Question {question['id']} refers to unknown condition field."
-            )
+        if condition:
+            condition_field = condition.get("field")
+            if condition_field not in identifiers:
+                raise RuntimeError(
+                    f"Question {question['id']} refers to unknown condition field."
+                )
+            if positions[condition_field] >= positions[question["id"]]:
+                raise RuntimeError(
+                    f"Condition for {question['id']} must refer to an earlier question."
+                )
 
     return config
 
