@@ -1,4 +1,5 @@
 from datetime import date, datetime, timezone
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -28,7 +29,7 @@ router = APIRouter()
 
 
 @router.post("", response_model=CreateIntakeResponse, status_code=status.HTTP_201_CREATED)
-async def create_intake(db: AsyncSession = Depends(get_db)) -> CreateIntakeResponse:
+async def create_intake(db: Annotated[AsyncSession, Depends(get_db)]) -> CreateIntakeResponse:
     config = load_questionnaire()
     question = first_question()
     initial_message = "\n\n".join(
@@ -60,7 +61,7 @@ async def create_intake(db: AsyncSession = Depends(get_db)) -> CreateIntakeRespo
 async def post_intake_message(
     intake_id: UUID,
     payload: MessageRequest,
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> MessageResponse:
     intake = await repository.get_intake(db, str(intake_id))
     if intake is None:
@@ -270,7 +271,7 @@ async def post_intake_message(
 @router.post("/{intake_id}/cancel", status_code=status.HTTP_200_OK)
 async def cancel_intake(
     intake_id: UUID,
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, str]:
     """End an abandoned kiosk intake before the next patient uses the device."""
     intake = await repository.get_intake(db, str(intake_id))
