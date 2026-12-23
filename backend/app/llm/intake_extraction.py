@@ -1,9 +1,4 @@
-"""Evidence-bound extraction of future questionnaire answers.
-
-Only a small allowlist is eligible for automatic extraction. Every accepted value
-must be high-confidence, quote an exact substring of the current patient response,
-and pass the same validator used for direct patient answers.
-"""
+"""Evidence-bound extraction of future questionnaire answers."""
 
 from typing import Any
 
@@ -13,6 +8,8 @@ from app.conversation.questionnaire import (
     validate_answer,
 )
 from app.llm.factory import get_llm_provider
+from app.llm.openai_provider import nullable_string_schema
+from app.llm.provider import DisabledLLMProvider
 
 
 EXTRACTABLE_QUESTION_IDS = {"affected_eye", "symptom_onset", "symptom_pattern"}
@@ -24,8 +21,8 @@ def build_extraction_schema(question_ids: list[str]) -> dict[str, Any]:
         fields[question_id] = {
             "type": "object",
             "properties": {
-                "value": {"type": ["string", "null"]},
-                "evidence": {"type": ["string", "null"]},
+                "value": nullable_string_schema(),
+                "evidence": nullable_string_schema(),
                 "confidence": {
                     "type": "string",
                     "enum": ["high", "medium", "low"],
@@ -36,8 +33,14 @@ def build_extraction_schema(question_ids: list[str]) -> dict[str, Any]:
         }
     return {
         "type": "object",
-        "properties": {"fields": {"type": "object", "properties": fields,
-            "required": question_ids, "additionalProperties": False}},
+        "properties": {
+            "fields": {
+                "type": "object",
+                "properties": fields,
+                "required": question_ids,
+                "additionalProperties": False,
+            }
+        },
         "required": ["fields"],
         "additionalProperties": False,
     }
@@ -49,18 +52,18 @@ async def extract_future_answers(
     patient_response: str,
     existing_answers: dict[str, Any],
 ) -> dict[str, dict[str, Any]]:
-    """Return only evidence-validated answers for eligible, later questions."""
+    """Extract only eligible later answers with exact evidence and high confidence."""
     if not patient_response.strip():
         return {}
 
     provider = get_llm_provider()
-    if provider.__class__.__name__ == "DisabledLLMProvider":
+    if isinstance(provider, DisabledLLMProvider):
         return {}
 
-    config = load_questionnaire()
-    questions = config["questions"]
+    questions = load_questionnaire()["questions"]
     positions = {item["id"]: index for index, item in enumerate(questions)}
     current_position = positions.get(current_question_id, -1)
+
     candidates = [
         item
         for item in questions
@@ -73,22 +76,23 @@ async def extract_future_answers(
         return {}
 
     candidate_ids = [item["id"] for item in candidates]
-    expected_schema = build_extraction_schema(candidate_ids)
-    extracted = await provider.extract_fields(
+    result = await provider.extract_fields(
         conversation_context=[{"role": "user", "content": patient_response}],
-        expected_schema=expected_schema,
+        expected_schema=build_extraction_schema(candidate_ids),
     )
-    fields = extracted.get("fields", {})
-    accepted: dict[str, dict[str, Any]] = {}
+    fields = result.get("fields")
+    if not isinstance(fields, dict):
+        return {}
 
+    accepted: dict[str, dict[str, Any]] = {}
     for question in candidates:
-        item = fields.get(question["id"], {})
+        item = fields.get(question["id"])
+        if not isinstance(item, dict):
+            continue
         value = item.get("value")
         evidence = item.get("evidence")
-        confidence = item.get("confidence")
-
         if (
-            confidence != "high"
+            item.get("confidence") != "high"
             or not isinstance(value, str)
             or not value.strip()
             or not isinstance(evidence, str)
@@ -96,15 +100,12 @@ async def extract_future_answers(
             or evidence.casefold() not in patient_response.casefold()
         ):
             continue
-
         try:
             normalised, answer_status = validate_answer(question, value)
         except ValueError:
             continue
-
         if answer_status != "provided":
             continue
-
         accepted[question["id"]] = {
             "value": normalised,
             "status": "provided",
