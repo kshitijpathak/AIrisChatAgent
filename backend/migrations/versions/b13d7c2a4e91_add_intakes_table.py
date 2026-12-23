@@ -62,12 +62,14 @@ def upgrade() -> None:
     )
 
     op.drop_constraint("messages_session_id_fkey", "messages", type_="foreignkey")
+    op.drop_index("ix_messages_session_id", table_name="messages")
     op.alter_column(
         "messages",
         "session_id",
         new_column_name="intake_id",
         existing_type=sa.String(length=36),
     )
+    op.create_index("ix_messages_intake_id", "messages", ["intake_id"], unique=False)
     op.create_foreign_key(
         "fk_messages_intakes",
         "messages",
