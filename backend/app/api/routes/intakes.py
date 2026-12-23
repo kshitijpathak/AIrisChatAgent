@@ -15,7 +15,6 @@ from app.conversation.questionnaire import (
 )
 from app.conversation.schemas import (
     CreateIntakeResponse,
-    IntakeResponse,
     MessageRequest,
     MessageResponse,
 )
@@ -182,28 +181,27 @@ async def post_intake_message(
     )
 
 
-@router.get("/{intake_id}", response_model=IntakeResponse)
-async def get_intake(
+@router.post("/{intake_id}/cancel", status_code=status.HTTP_200_OK)
+async def cancel_intake(
     intake_id: UUID,
     db: AsyncSession = Depends(get_db),
-) -> IntakeResponse:
+) -> dict[str, str]:
+    """End an abandoned kiosk intake before the next patient uses the device."""
     intake = await repository.get_intake(db, str(intake_id))
     if intake is None:
         raise HTTPException(status_code=404, detail="Intake not found.")
 
-    messages = await repository.list_intake_messages(db, intake.id)
-    return IntakeResponse(
-        id=UUID(intake.id),
-        full_name=intake.full_name,
-        date_of_birth=intake.date_of_birth,
-        mobile_number=intake.mobile_number,
-        email=intake.email,
-        status=intake.status,
-        stage=intake.stage,
-        current_question_id=intake.current_question_id,
-        structured_data=intake.structured_data or {},
-        created_at=intake.created_at,
-        updated_at=intake.updated_at,
-        completed_at=intake.completed_at,
-        messages=messages,
-    )
+    if intake.status == "in_progress":
+        intake.status = "cancelled"
+        intake.stage = "cancelled"
+        intake.current_question_id = None
+        intake.completed_at = datetime.now(timezone.utc)
+        await repository.save_message(
+            db,
+            intake_id=intake.id,
+            role="assistant",
+            content="This intake was ended before completion.",
+        )
+        await repository.commit_intake(db, intake)
+
+    return {"intake_id": intake.id, "status": intake.status}
