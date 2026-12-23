@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AIris Practice Dashboard</title>
+  <style>
+    :root{font-family:system-ui,sans-serif;color:#182b38;background:#f4f7f9}
+    *{box-sizing:border-box}body{margin:0}header{background:#173f56;color:#fff;padding:20px 28px}
+    header h1{margin:0;font-size:22px}header p{margin:5px 0 0;color:#d7e7ef;font-size:13px}
+    main{max-width:1200px;margin:28px auto;padding:0 18px}
+    .panel{background:#fff;border:1px solid #dce5ea;border-radius:12px;padding:18px;margin-bottom:18px}
+    .login{max-width:420px;margin:70px auto}.field{display:flex;gap:8px}
+    input{min-width:0;flex:1;border:1px solid #c5d1d9;border-radius:8px;padding:11px;font:inherit}
+    button{border:0;border-radius:8px;background:#173f56;color:#fff;padding:11px 15px;cursor:pointer}
+    button.secondary{background:#e8eef2;color:#173f56}
+    .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    .stat strong{display:block;font-size:28px}.muted{color:#6b7d88;font-size:13px}
+    .table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}
+    th,td{text-align:left;padding:12px;border-bottom:1px solid #e8edf0;font-size:14px}
+    th{color:#5d707c;font-weight:600}tr[data-id]{cursor:pointer}tr[data-id]:hover{background:#f5f9fb}
+    .status{display:inline-block;padding:4px 8px;border-radius:99px;background:#edf2f5;font-size:12px}
+    .status.completed{background:#e6f4ec;color:#21633c}.status.in_progress{background:#fff2d9;color:#805713}
+    .answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .answer{padding:10px;background:#f5f8fa;border-radius:8px;overflow-wrap:anywhere}
+    .answer small{display:block;color:#687b86;margin-bottom:4px;text-transform:capitalize}
+    .messages{max-height:380px;overflow:auto}.message{padding:10px 12px;border-radius:9px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+    .message.user{background:#e3f1f8;margin-left:12%}.message.assistant{background:#eef2f5;margin-right:12%}
+    .error{color:#a12622}.hidden{display:none!important}
+    @media(max-width:700px){.stats,.answers{grid-template-columns:1fr}.field{flex-direction:column}}
+  </style>
+</head>
+<body>
+<header><h1>AIris Practice Dashboard</h1><p>Patient intake records and conversation summaries</p></header>
+<main>
+  <section id="login" class="panel login">
+    <h2>Staff sign in</h2>
+    <p class="muted">Enter the dashboard access token configured by the practice.</p>
+    <form id="login-form" class="field">
+      <input id="token" type="password" autocomplete="current-password" placeholder="Dashboard token" required>
+      <button type="submit">Sign in</button>
+    </form>
+    <p id="login-error" class="error"></p>
+  </section>
+  <section id="app" class="hidden">
+    <div class="stats">
+      <div class="panel stat"><strong id="total">0</strong><span class="muted">Total intakes</span></div>
+      <div class="panel stat"><strong id="completed">0</strong><span class="muted">Completed</span></div>
+      <div class="panel stat"><strong id="incomplete">0</strong><span class="muted">In progress / other</span></div>
+    </div>
+    <section class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+        <div><h2 style="margin:0">Patient intakes</h2><p class="muted">Select a row to view the structured responses and conversation.</p></div>
+        <button id="refresh" class="secondary" type="button">Refresh</button>
+      </div>
+      <p id="load-error" class="error"></p>
+      <div class="table-wrap"><table><thead><tr><th>Patient</th><th>Date of birth</th><th>Contact</th><th>Date</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
+    </section>
+    <section id="detail" class="panel hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="detail-title">Intake details</h2><button id="close-detail" class="secondary" type="button">Close</button></div>
+      <p id="detail-meta" class="muted"></p>
+      <h3>Structured responses</h3><div id="answers" class="answers"></div>
+      <h3>Conversation</h3><div id="messages" class="messages"></div>
+    </section>
+    <button id="signout" class="secondary" type="button">Sign out</button>
+  </section>
+</main>
+<script>
+(() => {
+  const tokenInput=document.getElementById("token");
+  const login=document.getElementById("login"), app=document.getElementById("app");
+  const loginError=document.getElementById("login-error");
+  let token="";
+  const api=(path)=>fetch("/api/v1/admin"+path,{headers:{"X-Admin-Token":token}});
+  const element=(tag,value,className)=>{const node=document.createElement(tag);node.textContent=value??"Not provided";if(className)node.className=className;return node;};
+  async function loadList(){
+    const response=await api("/intakes");
+    if(!response.ok)throw new Error(response.status===401?"Invalid dashboard token":"Unable to load intake records");
+    const data=await response.json(),rows=document.getElementById("rows");
+    rows.replaceChildren();
+    document.getElementById("total").textContent=data.total;
+    const done=data.items.filter(x=>x.status==="completed").length;
+    document.getElementById("completed").textContent=done;
+    document.getElementById("incomplete").textContent=data.total-done;
+    data.items.forEach(item=>{
+      const row=document.createElement("tr");row.dataset.id=item.id;
+      [item.full_name||"Name not provided",item.date_of_birth||"Not provided",item.mobile_number||item.email||"Not provided",new Date(item.created_at).toLocaleString()].forEach(value=>row.appendChild(element("td",value)));
+      const cell=document.createElement("td");cell.appendChild(element("span",item.status,"status "+item.status));row.appendChild(cell);
+      row.addEventListener("click",()=>loadDetail(item.id));rows.appendChild(row);
+    });
+  }
+  async function loadDetail(id){
+    const response=await api("/intakes/"+encodeURIComponent(id));
+    if(!response.ok)throw new Error("Unable to load intake details");
+    const data=await response.json(),answers=document.getElementById("answers"),messages=document.getElementById("messages");
+    document.getElementById("detail-title").textContent=data.full_name||"Patient intake";
+    document.getElementById("detail-meta").textContent=[data.status,data.date_of_birth,data.mobile_number,data.email].filter(Boolean).join(" · ");
+    answers.replaceChildren();
+    Object.entries(data.structured_data||{}).forEach(([key,record])=>{
+      const value=record&&typeof record==="object"&&"value" in record?record.value:record;
+      const card=element("div","", "answer");card.appendChild(element("small",key.replaceAll("_"," ")));
+      card.appendChild(element("div",value===null||value===undefined?(record.status||"Not provided"):String(value)));
+      answers.appendChild(card);
+    });
+    messages.replaceChildren();
+    data.messages.forEach(item=>messages.appendChild(element("div",item.content,"message "+item.role)));
+    document.getElementById("detail").classList.remove("hidden");
+    document.getElementById("detail").scrollIntoView({behavior:"smooth"});
+  }
+  document.getElementById("login-form").addEventListener("submit",async event=>{
+    event.preventDefault();token=tokenInput.value.trim();loginError.textContent="";
+    try{await loadList();login.classList.add("hidden");app.classList.remove("hidden");tokenInput.value="";}
+    catch(error){token="";loginError.textContent=error.message;}
+  });
+  document.getElementById("refresh").addEventListener("click",async()=>{
+    try{document.getElementById("load-error").textContent="";await loadList();}
+    catch(error){document.getElementById("load-error").textContent=error.message;}
+  });
+  document.getElementById("close-detail").addEventListener("click",()=>document.getElementById("detail").classList.add("hidden"));
+  document.getElementById("signout").addEventListener("click",()=>{token="";app.classList.add("hidden");login.classList.remove("hidden");});
+})();
+</script>
+</body>
+</html>
