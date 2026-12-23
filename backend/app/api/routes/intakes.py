@@ -19,8 +19,10 @@ from app.conversation.schemas import (
     MessageRequest,
     MessageResponse,
 )
+from app.core.config import settings
 from app.database import repository
 from app.database.session import get_db
+from app.services.email_notifications import send_intake_notification
 
 router = APIRouter()
 
@@ -78,12 +80,12 @@ async def post_intake_message(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    user_message = "Prefer not to say" if payload.skip else (payload.message or "").strip()
+    patient_response = "Prefer not to say" if payload.skip else (payload.message or "").strip()
     await repository.save_message(
         db,
         intake_id=intake.id,
         role="user",
-        content=user_message,
+        content=patient_response,
     )
 
     structured_data = dict(intake.structured_data or {})
@@ -92,8 +94,26 @@ async def post_intake_message(
         "status": answer_status,
         "source": "patient_response",
     }
-    # Record conditionally hidden questions explicitly as not applicable once their
-    # controlling answer is known. This keeps missing, skipped and inapplicable distinct.
+
+    # Optional extraction is limited to an allowlist of future fields. Any model
+    # or validation failure falls back to the deterministic questionnaire.
+    extracted_answers: dict[str, dict] = {}
+    if not payload.skip and settings.llm_provider.lower() == "openai":
+        try:
+            from app.llm.intake_extraction import extract_future_answers
+
+            extracted_answers = await extract_future_answers(
+                current_question_id=question["id"],
+                patient_response=patient_response,
+                existing_answers=structured_data,
+            )
+            structured_data.update(extracted_answers)
+        except Exception:
+            # Do not interrupt patient intake or log patient text/provider payloads.
+            extracted_answers = {}
+
+    # Record conditionally hidden questions as not applicable once their
+    # controlling answer is known. Missing, skipped and inapplicable stay distinct.
     for candidate in load_questionnaire()["questions"]:
         condition = candidate.get("when")
         if (
@@ -110,7 +130,7 @@ async def post_intake_message(
     intake.structured_data = structured_data
 
     if question["id"] == "privacy_notice_acknowledged":
-        accepted = answer == "I have read it and agree to continue"
+        accepted = answer == "I have read the privacy notice and wish to continue"
         intake.notice_acknowledged = accepted
         if not accepted:
             assistant_message = load_questionnaire().get(
@@ -167,13 +187,19 @@ async def post_intake_message(
         intake.clinical_summary = {
             "status": "draft",
             "review_required": True,
+            "generation": "deterministic",
             "note": "Patient-reported information only. Practice review is required.",
             "responses": structured_data,
         }
         completed = True
         current_question = None
     else:
-        assistant_message = following["prompt"]
+        acknowledgement = (
+            "I've also noted details from what you shared for the practice team. "
+            if extracted_answers
+            else ""
+        )
+        assistant_message = acknowledgement + following["prompt"]
         intake.current_question_id = following["id"]
         intake.stage = section_stage(following["section"])
         completed = False
@@ -186,6 +212,47 @@ async def post_intake_message(
         content=assistant_message,
     )
     await repository.commit_intake(db, intake)
+
+    # The intake is already durably saved before optional secondary services run.
+    # Failures in summary/email must never undo the patient's completed submission.
+    if completed:
+        if settings.llm_provider.lower() == "openai":
+            try:
+                from app.llm.factory import get_llm_provider
+
+                provider = get_llm_provider()
+                draft = await provider.summarise(
+                    structured_record=intake.structured_data or {}
+                )
+                intake.clinical_summary = {
+                    "status": "draft",
+                    "review_required": True,
+                    "generation": "openai_structured_output",
+                    "summary": draft.get("summary", ""),
+                    "review_points": draft.get("review_points", []),
+                    "responses": intake.structured_data or {},
+                }
+            except Exception:
+                # Keep the deterministic draft already stored above.
+                pass
+
+        await repository.commit_intake(db, intake)
+
+        try:
+            intake.email_status = await send_intake_notification(
+                intake_id=intake.id,
+                full_name=intake.full_name,
+                date_of_birth=(
+                    intake.date_of_birth.isoformat() if intake.date_of_birth else None
+                ),
+                mobile_number=intake.mobile_number,
+                email=intake.email,
+                structured_data=intake.structured_data or {},
+                clinical_summary=intake.clinical_summary or {},
+            )
+        except Exception:
+            intake.email_status = "failed"
+        await repository.commit_intake(db, intake)
 
     return MessageResponse(
         intake_id=intake_id,
