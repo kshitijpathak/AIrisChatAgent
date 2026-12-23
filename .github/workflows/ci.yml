@@ -2,16 +2,35 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/database-persistence]
   pull_request:
     branches: [main]
 
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: airis
+          POSTGRES_PASSWORD: airis_test_password
+          POSTGRES_DB: airis_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U airis -d airis_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: backend
+    env:
+      DATABASE_URL: postgresql+asyncpg://airis:airis_test_password@localhost:5432/airis_test
+      APP_ENV: test
+      DEBUG: "true"
+      LLM_PROVIDER: none
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,5 +39,6 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - run: pip install -r requirements.txt
+      - run: alembic upgrade head
       - run: ruff check app tests
       - run: pytest
