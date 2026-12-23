@@ -2,9 +2,21 @@
   "schema_version": "1.1",
   "status": "draft_requires_clinical_approval",
   "purpose": "MVP patient intake questionnaire. Collects patient-reported information only; it does not diagnose or determine urgency.",
-  "welcome_message": "Hello, I'm AIris, the practice's patient intake assistant. I'll ask a few questions so the optometrist can understand your visit. Please answer one question at a time. You can skip a question if you prefer.",
+  "privacy_notice_text": "DEVELOPMENT PLACEHOLDER: Insert the practice-approved privacy notice and data-use wording before any real patient use.",
+  "welcome_message": "Hello, I'm AIris, the practice's patient intake assistant. I'll ask a few questions so the optometrist can understand your visit. Please answer one question at a time. You can skip optional questions if you prefer.",
   "completion_message": "Thank you. Your intake is complete and your responses have been saved for the practice team. This assistant does not provide a diagnosis.",
+  "declined_message": "You have chosen not to continue. No further patient information will be collected in this chat. Please speak to a member of the practice team.",
   "questions": [
+    {
+      "id": "privacy_notice_acknowledged",
+      "section": "Before we begin",
+      "type": "choice",
+      "prompt": "Please confirm that you have read the practice privacy notice and are happy to continue.",
+      "required": true,
+      "allow_skip": false,
+      "options": ["I have read it and agree to continue", "I do not wish to continue"],
+      "decline_option": "I do not wish to continue"
+    },
     {
       "id": "full_name",
       "section": "Patient details",
