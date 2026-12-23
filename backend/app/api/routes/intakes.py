@@ -44,6 +44,7 @@ async def create_intake(db: AsyncSession = Depends(get_db)) -> CreateIntakeRespo
         db,
         first_question_id=question["id"],
         questionnaire_version=config["schema_version"],
+        privacy_notice_version=config["privacy_notice_version"],
         stage=section_stage(question["section"]),
         initial_message=initial_message,
     )
@@ -94,6 +95,8 @@ async def post_intake_message(
         "status": answer_status,
         "source": "patient_response",
     }
+    if question["id"] == "privacy_notice_acknowledged":
+        structured_data[question["id"]]["notice_version"] = intake.privacy_notice_version
 
     # Optional extraction is limited to an allowlist of future fields. Any model
     # or validation failure falls back to the deterministic questionnaire.
