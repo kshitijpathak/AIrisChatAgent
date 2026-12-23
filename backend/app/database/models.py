@@ -26,7 +26,7 @@ class Intake(Base):
     date_of_birth: Mapped[date | None] = mapped_column(Date, nullable=True)
     mobile_number: Mapped[str | None] = mapped_column(String(32), nullable=True)
     email: Mapped[str | None] = mapped_column(String(254), nullable=True)
-    status: Mapped[str] = mapped_column(String(30), default="in_progress")
+    status: Mapped[str] = mapped_column(String(30), default="in_progress", index=True)
     stage: Mapped[str] = mapped_column(String(50), default="patient_details")
     current_question_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
     questionnaire_version: Mapped[str] = mapped_column(String(20), default="1.1")
@@ -34,7 +34,11 @@ class Intake(Base):
     clinical_summary: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     notice_acknowledged: Mapped[bool] = mapped_column(Boolean, default=False)
     email_status: Mapped[str] = mapped_column(String(30), default="not_sent")
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+        index=True,
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=utc_now,
