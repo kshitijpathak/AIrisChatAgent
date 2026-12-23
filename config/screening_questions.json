@@ -1,5 +1,6 @@
 {
   "schema_version": "1.1",
+  "privacy_notice_version": "draft-v1",
   "status": "draft_requires_clinical_approval",
   "purpose": "MVP patient intake questionnaire. Collects patient-reported information only; it does not diagnose or determine urgency.",
   "privacy_notice_text": "DEVELOPMENT PLACEHOLDER: Insert the practice-approved privacy notice and data-use wording before any real patient use.",
@@ -11,10 +12,10 @@
       "id": "privacy_notice_acknowledged",
       "section": "Before we begin",
       "type": "choice",
-      "prompt": "Please confirm that you have read the practice privacy notice and are happy to continue.",
+      "prompt": "Please confirm that you have read the practice privacy notice and wish to continue.",
       "required": true,
       "allow_skip": false,
-      "options": ["I have read it and agree to continue", "I do not wish to continue"],
+      "options": ["I have read the privacy notice and wish to continue", "I do not wish to continue"],
       "decline_option": "I do not wish to continue"
     },
     {
