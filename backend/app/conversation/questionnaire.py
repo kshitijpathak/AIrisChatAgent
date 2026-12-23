@@ -144,11 +144,6 @@ def validate_answer(
         return None, "skipped"
 
     value = (message or "").strip()
-    if value.casefold() in {"prefer not to say", "i do not know", "i don't know", "not sure"}:
-        if not question["allow_skip"] or question["required"]:
-            raise ValueError("This question needs an answer before you can continue.")
-        status = "declined" if value.casefold() == "prefer not to say" else "not_known"
-        return None, status
     if not value:
         raise ValueError("Please enter a response or use the skip option.")
     if len(value) > 4000:
@@ -163,6 +158,12 @@ def validate_answer(
         if matching is None:
             raise ValueError("Please select one of the available options.")
         value = matching
+
+    elif value.casefold() in {"prefer not to say", "i do not know", "i don't know", "not sure"}:
+        if not question["allow_skip"] or question["required"]:
+            raise ValueError("This question needs an answer before you can continue.")
+        status = "declined" if value.casefold() == "prefer not to say" else "not_known"
+        return None, status
 
     elif question["type"] == "date":
         try:
