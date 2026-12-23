@@ -98,6 +98,30 @@ async def post_intake_message(
     }
     if question["id"] == "privacy_notice_acknowledged":
         structured_data[question["id"]]["notice_version"] = intake.privacy_notice_version
+        intake.notice_acknowledged = (
+            answer == "I have read the privacy notice and wish to continue"
+        )
+
+    identity_fields = {
+        "full_name": "full_name",
+        "date_of_birth": "date_of_birth",
+        "mobile_number": "mobile_number",
+        "email": "email",
+    }
+    target_attribute = identity_fields.get(question["id"])
+    if target_attribute:
+        if question["id"] == "date_of_birth" and answer_status == "provided":
+            setattr(intake, target_attribute, date.fromisoformat(answer))
+        else:
+            setattr(
+                intake,
+                target_attribute,
+                answer if answer_status == "provided" else None,
+            )
+
+    # Commit the original patient response before making any external API call.
+    intake.structured_data = structured_data
+    await repository.commit_intake(db, intake)
 
     # Optional extraction is limited to an allowlist of future fields. Any model
     # or validation failure falls back to the deterministic questionnaire.
@@ -159,23 +183,6 @@ async def post_intake_message(
                 current_question=None,
                 structured_data=intake.structured_data,
                 completed=False,
-            )
-
-    identity_fields = {
-        "full_name": "full_name",
-        "date_of_birth": "date_of_birth",
-        "mobile_number": "mobile_number",
-        "email": "email",
-    }
-    target_attribute = identity_fields.get(question["id"])
-    if target_attribute:
-        if question["id"] == "date_of_birth" and answer_status == "provided":
-            setattr(intake, target_attribute, date.fromisoformat(answer))
-        else:
-            setattr(
-                intake,
-                target_attribute,
-                answer if answer_status == "provided" else None,
             )
 
     following = next_question(structured_data, question["id"])
