@@ -17,7 +17,7 @@ def test_routine_intake_skips_symptom_branch_and_can_be_cancelled() -> None:
         assert accepted.status_code == 200
         assert accepted.json()["current_question"]["id"] == "full_name"
 
-        for expected_next in ["date_of_birth", "mobile_number", "email"]:
+        for expected_next in ["date_of_birth", "mobile_number", "email", "reason_for_visit"]:
             skipped = client.post(
                 f"/api/v1/intakes/{intake_id}/messages",
                 json={"skip": True},
