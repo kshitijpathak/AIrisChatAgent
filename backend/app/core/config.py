@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     llm_provider: str = "none"
     llm_api_key: str = ""
     llm_model: str = ""
+    admin_dashboard_token: str = ""
     log_level: str = "INFO"
     session_ttl_hours: int = 24
 
