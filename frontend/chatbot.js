@@ -22,7 +22,7 @@
     <section class="airis-panel" id="airis-panel" aria-label="AIris patient intake" hidden>
       <header class="airis-header">
         <div><strong>AIris</strong><span class="airis-subtitle">Patient intake</span></div>
-        <button class="airis-close" type="button" aria-label="Close chat">×</button>
+        <button class="airis-close" type="button" aria-label="End intake and clear for next patient">×</button>
       </header>
       <div class="airis-notice">
         AIris collects patient-reported information for the practice. It does not diagnose or determine urgency.
@@ -72,6 +72,32 @@
     skipButton.disabled = false;
     form.hidden = false;
     resetPanel.hidden = true;
+  }
+
+  function clearView() {
+    intakeId = null;
+    terminal = false;
+    messages.replaceChildren();
+    error.textContent = "";
+    clearControls();
+    panel.hidden = true;
+    launcher.setAttribute("aria-expanded", "false");
+    launcher.textContent = "Start next patient intake";
+  }
+
+  async function cancelActiveIntake({keepalive = false} = {}) {
+    if (!intakeId || terminal || !apiBase) return;
+    const idToCancel = intakeId;
+    try {
+      await fetch(`${apiBase}/api/v1/intakes/${idToCancel}/cancel`, {
+        method: "POST",
+        keepalive
+      });
+    } catch (err) {
+      // The local UI is cleared regardless; a network failure can leave an
+      // incomplete record for staff to identify in the dashboard.
+      console.warn("AIris could not confirm cancellation of the interrupted intake.");
+    }
   }
 
   function makeControl(question) {
@@ -134,14 +160,35 @@
     intakeId = data.intake_id;
     terminal = false;
     messages.replaceChildren();
+    error.textContent = "";
     addMessage("assistant", data.assistant_message);
     makeControl(data.current_question);
+  }
+
+  async function closeForNextPatient() {
+    if (busy) {
+      error.textContent = "Please wait for the current response to finish saving.";
+      return;
+    }
+    close.disabled = true;
+    await cancelActiveIntake();
+    clearView();
+    close.disabled = false;
+  }
+
+  async function finishForNextPatient() {
+    if (busy) {
+      error.textContent = "Please wait for the current response to finish saving.";
+      return;
+    }
+    await cancelActiveIntake();
+    clearView();
   }
 
   async function openPanel() {
     panel.hidden = false;
     launcher.setAttribute("aria-expanded", "true");
-    if (!intakeId && !terminal) {
+    if (!intakeId) {
       try {
         await startIntake();
       } catch (err) {
@@ -150,18 +197,6 @@
     }
     const control = activeControl();
     if (control) control.focus();
-  }
-
-  function finishForNextPatient() {
-    // The completed intake remains in PostgreSQL; only this browser view is cleared.
-    intakeId = null;
-    terminal = false;
-    messages.replaceChildren();
-    error.textContent = "";
-    clearControls();
-    panel.hidden = true;
-    launcher.setAttribute("aria-expanded", "false");
-    launcher.textContent = "Start next patient intake";
   }
 
   async function submitAnswer({skip = false} = {}) {
@@ -177,6 +212,7 @@
     error.textContent = "";
     sendButton.disabled = true;
     skipButton.disabled = true;
+    close.disabled = true;
 
     try {
       const response = await fetch(`${apiBase}/api/v1/intakes/${intakeId}/messages`, {
@@ -203,18 +239,22 @@
       skipButton.disabled = false;
     } finally {
       busy = false;
+      close.disabled = false;
     }
   }
 
   launcher.addEventListener("click", openPanel);
-  close.addEventListener("click", () => {
-    panel.hidden = true;
-    launcher.setAttribute("aria-expanded", "false");
-  });
+  close.addEventListener("click", closeForNextPatient);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     submitAnswer();
   });
   skipButton.addEventListener("click", () => submitAnswer({skip: true}));
   resetPanel.querySelector("button").addEventListener("click", finishForNextPatient);
+
+  // A refresh/navigation must never rehydrate the previous patient's session.
+  // keepalive gives the API a chance to mark it cancelled as the page unloads.
+  window.addEventListener("pagehide", () => {
+    void cancelActiveIntake({keepalive: true});
+  });
 })();
