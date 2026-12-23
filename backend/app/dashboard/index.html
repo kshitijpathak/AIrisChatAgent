@@ -61,6 +61,8 @@
       <p id="detail-meta" class="muted"></p>
       <h3>Draft handover summary</h3>
       <div id="summary" class="answer">No summary has been generated.</div>
+      <h3>Draft handover summary</h3>
+      <div id="summary" class="answer">No summary has been generated.</div>
       <h3>Structured responses</h3><div id="answers" class="answers"></div>
       <h3>Conversation</h3><div id="messages" class="messages"></div>
     </section>
@@ -100,8 +102,13 @@
     const summaryData=data.clinical_summary||{};
     summary.appendChild(element("div",summaryData.summary||summaryData.note||"No generated summary. Review the structured responses below."));
     (summaryData.review_points||[]).forEach(point=>summary.appendChild(element("p",point)));
+    const summary=document.getElementById("summary");
+    summary.replaceChildren();
+    const summaryData=data.clinical_summary||{};
+    summary.appendChild(element("div",summaryData.summary||summaryData.note||"No generated summary. Review the structured responses below."));
+    (summaryData.review_points||[]).forEach(point=>summary.appendChild(element("p",point)));
     document.getElementById("detail-title").textContent=data.full_name||"Patient intake";
-    document.getElementById("detail-meta").textContent=[data.status,data.date_of_birth,data.mobile_number,data.email].filter(Boolean).join(" · ");
+    document.getElementById("detail-meta").textContent=[data.status,data.date_of_birth,data.mobile_number,data.email,"Email: "+data.email_status].filter(Boolean).join(" · ");
     answers.replaceChildren();
     Object.entries(data.structured_data||{}).forEach(([key,record])=>{
       const value=record&&typeof record==="object"&&"value" in record?record.value:record;
@@ -124,7 +131,16 @@
     catch(error){document.getElementById("load-error").textContent=error.message;}
   });
   document.getElementById("close-detail").addEventListener("click",()=>document.getElementById("detail").classList.add("hidden"));
-  document.getElementById("signout").addEventListener("click",()=>{token="";app.classList.add("hidden");login.classList.remove("hidden");});
+  document.getElementById("signout").addEventListener("click",()=>{
+    token="";
+    document.getElementById("rows").replaceChildren();
+    document.getElementById("answers").replaceChildren();
+    document.getElementById("messages").replaceChildren();
+    document.getElementById("summary").replaceChildren();
+    document.getElementById("detail").classList.add("hidden");
+    app.classList.add("hidden");
+    login.classList.remove("hidden");
+  });
 })();
 </script>
 </body>
