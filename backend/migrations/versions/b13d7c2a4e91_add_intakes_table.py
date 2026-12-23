@@ -4,8 +4,8 @@ Revision ID: b13d7c2a4e91
 Revises: 9a4f61b574ac
 Create Date: 2026-12-23
 
-The legacy tables from the initial scaffold are retained for now, but the MVP
-application writes only to intakes and messages.
+Legacy tables are retained to preserve existing development data. The MVP
+application uses only intakes and messages.
 """
 
 from typing import Sequence, Union
@@ -42,12 +42,37 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
     )
 
+    # Preserve any sessions/messages created by the earlier scaffold.
+    op.execute(
+        sa.text(
+            """
+            INSERT INTO intakes (
+                id, status, stage, current_question_id, questionnaire_version,
+                structured_data, clinical_summary, notice_acknowledged,
+                email_status, created_at, updated_at, completed_at
+            )
+            SELECT
+                id, status, stage, NULL, '1.1',
+                COALESCE(state, '{}'::json), NULL, FALSE,
+                'not_sent', created_at, updated_at, NULL
+            FROM sessions
+            ON CONFLICT (id) DO NOTHING
+            """
+        )
+    )
+
     op.drop_constraint("messages_session_id_fkey", "messages", type_="foreignkey")
+    op.alter_column(
+        "messages",
+        "session_id",
+        new_column_name="intake_id",
+        existing_type=sa.String(length=36),
+    )
     op.create_foreign_key(
         "fk_messages_intakes",
         "messages",
         "intakes",
-        ["session_id"],
+        ["intake_id"],
         ["id"],
         ondelete="CASCADE",
     )
@@ -55,6 +80,12 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_constraint("fk_messages_intakes", "messages", type_="foreignkey")
+    op.alter_column(
+        "messages",
+        "intake_id",
+        new_column_name="session_id",
+        existing_type=sa.String(length=36),
+    )
     op.create_foreign_key(
         "messages_session_id_fkey",
         "messages",
