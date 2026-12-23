@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     intake_notification_email: str = ""
     smtp_use_ssl: bool = False
     email_include_patient_data: bool = False
+    email_data_sharing_approved: bool = False
     log_level: str = "INFO"
 
     model_config = SettingsConfigDict(
