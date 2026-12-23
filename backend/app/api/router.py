@@ -1,5 +1,6 @@
 from fastapi import APIRouter
-from app.api.routes import sessions
+
+from app.api.routes import intakes
 
 api_router = APIRouter()
-api_router.include_router(sessions.router, prefix="/sessions", tags=["sessions"])
+api_router.include_router(intakes.router, prefix="/intakes", tags=["intakes"])
