@@ -149,6 +149,11 @@ def validate_answer(
     if len(value) > 4000:
         raise ValueError("Please keep your response under 4,000 characters.")
 
+    field_limits = {"full_name": 200, "mobile_number": 32, "email": 254}
+    field_limit = field_limits.get(question["id"])
+    if field_limit and len(value) > field_limit:
+        raise ValueError(f"Please keep this response under {field_limit} characters.")
+
     if question["type"] == "choice":
         options = question.get("options", [])
         matching = next(
